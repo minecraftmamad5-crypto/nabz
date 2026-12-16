@@ -1,10 +1,11 @@
 {
-  "name": "nabz-bazar-legendary",
-  "version": "1.4.0",
+  "name": "nabz-bazar",
+  "version": "2.0.0",
   "private": true,
-  "description": "Persian cyberpunk market dashboard",
+  "description": "Persian RTL financial markets dashboard",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "check": "node --check server.js"
   },
   "engines": {
     "node": ">=18"
