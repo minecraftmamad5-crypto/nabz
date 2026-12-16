@@ -1,0 +1,12 @@
+{
+  "name": "نبض بازار",
+  "short_name": "نبض بازار",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#050b0a",
+  "theme_color": "#07110f",
+  "description": "داشبورد فارسی پایش بازارهای مالی"
+}
