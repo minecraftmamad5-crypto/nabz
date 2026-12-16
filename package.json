@@ -5,7 +5,7 @@
   "description": "Persian RTL financial markets dashboard",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js"
+    "check": "node --check server.js && node scripts/check.js"
   },
   "engines": {
     "node": ">=18"
