@@ -79,6 +79,11 @@ function applySecurityHeaders(res) {
 
 function isRateLimited(req) {
   const now = Date.now();
+  if (requestCounts.size > 5000) {
+    for (const [address, entry] of requestCounts) {
+      if (now - entry.startedAt >= RATE_WINDOW_MS) requestCounts.delete(address);
+    }
+  }
   const ip = req.socket.remoteAddress || 'unknown';
   const entry = requestCounts.get(ip);
   if (!entry || now - entry.startedAt >= RATE_WINDOW_MS) {
