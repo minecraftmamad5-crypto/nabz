@@ -49,7 +49,33 @@ async function fetchJSON(url,timeoutMs=8000){const controller=new AbortControlle
 async function api(path){const files={'/api/markets':'./data/markets.json','/api/iran-markets':'./data/iran-markets.json','/api/history/USD_IRR_FREE':'./data/history/USD_IRR_FREE.json','/api/history/GOLD_18K_IRR':'./data/history/GOLD_18K_IRR.json','/api/chart/bitcoin':'./data/chart/bitcoin.json','/api/chart/ethereum':'./data/chart/ethereum.json','/api/chart/tether':'./data/chart/tether.json','/api/chart/solana':'./data/chart/solana.json'};const target=files[path];if(!target)throw new Error('unknown static data path');return await fetchJSON(target,8000)}
 async function getMarkets(){try{return await api('/api/markets')}catch(e){const u='https://api.coingecko.com/api/v3/simple/price?ids='+cryptoIds.join(',')+'&vs_currencies=usd&include_24hr_change=true&include_last_updated_at=true';return await fetchJSON(u,8000)}}
 async function getIranMarkets(){try{return await api('/api/iran-markets')}catch(e){return await fetchJSON('https://raw.githubusercontent.com/iran-market/iran-market.github.io/main/data/popular.json',8000)}}
-async function loadMarketChart(){const id=$('chartAsset').value,request=++chartRequest,canvas=$('marketChart'),empty=$('chartEmpty');empty.hidden=false;empty.textContent=t('chart_wait');canvas.style.opacity='.25';const controller=new AbortController();let timeoutId;try{const task=(async()=>{const response=await fetch(chartFiles[id]+'?v=3',{cache:'no-store',signal:controller.signal});if(!response.ok)throw new Error('history HTTP '+response.status);const data=await response.json();let points;if(cryptoIds.includes(id)){points=(Array.isArray(data.prices)?data.prices:[]).map(p=>({time:Number(p[0]),value:Number(p[1])}));}else{points=(Array.isArray(data.data)?data.data:[]).map(p=>({time:new Date(p.t).getTime(),value:Number(p.close)}));}return points.filter(p=>Number.isFinite(p.time)&&Number.isFinite(p.value));})();const timeout=new Promise((_,reject)=>{timeoutId=setTimeout(()=>{controller.abort();reject(new Error('chart load timeout'))},12000)});const points=await Promise.race([task,timeout]);if(request!==chartRequest)return;if(!points.length)throw new Error('empty history');chartPoints=points;window.chartPoints=chartPoints;empty.hidden=true;canvas.style.opacity='1';requestAnimationFrame(()=>{if(request===chartRequest)drawMarketChart()});}catch(e){if(request!==chartRequest)return;console.warn('Nabz chart load failed:',id,e);chartPoints=[];window.chartPoints=[];empty.hidden=false;empty.textContent=t('chart_missing');$('chartValue').textContent='—';$('chartChange').textContent='—';canvas.style.opacity='1';}finally{clearTimeout(timeoutId)}}function drawMarketChart(){
+async function loadMarketChart(){
+ const id=$('chartAsset').value,request=++chartRequest,canvas=$('marketChart'),empty=$('chartEmpty');
+ empty.hidden=false;empty.textContent=t('chart_wait');canvas.style.opacity='.25';
+ let timeoutId=null;
+ try{
+  const controller=new AbortController();
+  const timeout=new Promise((_,reject)=>{timeoutId=setTimeout(()=>{controller.abort();reject(new Error('chart request timed out'))},10000)});
+  const url=new URL(chartFiles[id],document.baseURI);url.searchParams.set('v','4');
+  const task=fetch(url.href,{cache:'no-store',signal:controller.signal}).then(async response=>{
+   if(!response.ok)throw new Error('history HTTP '+response.status);
+   return response.json();
+  }).then(data=>{
+   const raw=cryptoIds.includes(id)?(Array.isArray(data.prices)?data.prices:[]):(Array.isArray(data.data)?data.data:[]);
+   return raw.map(p=>({time:cryptoIds.includes(id)?Number(p[0]):new Date(p.t).getTime(),value:cryptoIds.includes(id)?Number(p[1]):Number(p.close)})).filter(p=>Number.isFinite(p.time)&&Number.isFinite(p.value)&&p.value>0);
+  });
+  const points=await Promise.race([task,timeout]);
+  if(request!==chartRequest)return;
+  if(points.length<2)throw new Error('history contains fewer than two valid points');
+  chartPoints=points;window.chartPoints=points;empty.hidden=true;canvas.style.opacity='1';
+  requestAnimationFrame(()=>{if(request===chartRequest)drawMarketChart()});
+ }catch(e){
+  if(request!==chartRequest)return;
+  console.error('Nabz chart internal error:',id,e);chartPoints=[];window.chartPoints=[];
+  empty.hidden=false;empty.textContent=t('chart_missing');$('chartValue').textContent='—';$('chartChange').textContent='—';canvas.style.opacity='1';
+ }finally{if(timeoutId!==null)clearTimeout(timeoutId)}
+}
+function drawMarketChart(){
  const canvas=$('marketChart'),empty=$('chartEmpty');if(!canvas)return;
  const rect=canvas.getBoundingClientRect();if(rect.width<20||rect.height<20){requestAnimationFrame(drawMarketChart);return;}
  const dpr=Math.min(2,Math.max(1,window.devicePixelRatio||1));
