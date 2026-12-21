@@ -56,15 +56,25 @@ async function loadMarketChart(){
  let timeoutId=null;
  try{
   const controller=new AbortController();
-  const timeout=new Promise((_,reject)=>{timeoutId=setTimeout(()=>{controller.abort();reject(new Error('chart request timed out'))},10000)});
-  const url=new URL(chartFiles[id],document.baseURI);url.searchParams.set('v','4');
-  const task=fetch(url.href,{cache:'no-store',signal:controller.signal}).then(async response=>{
-   if(!response.ok)throw new Error('history HTTP '+response.status);
-   return response.json();
-  }).then(data=>{
-   const raw=cryptoIds.includes(id)?(Array.isArray(data.prices)?data.prices:[]):(Array.isArray(data.data)?data.data:[]);
-   return raw.map(p=>({time:cryptoIds.includes(id)?Number(p[0]):new Date(p.t).getTime(),value:cryptoIds.includes(id)?Number(p[1]):Number(p.close)})).filter(p=>Number.isFinite(p.time)&&Number.isFinite(p.value)&&p.value>0);
-  });
+  const timeout=new Promise((_,reject)=>{timeoutId=setTimeout(()=>{controller.abort();reject(new Error('chart request timed out'))},20000)});
+  const isCrypto=cryptoIds.includes(id);
+  const task=(async()=>{
+   let data;
+   if(isCrypto&&chartRange!=='7'){
+    const days=chartRange==='all'?'max':chartRange;
+    const url='https://api.coingecko.com/api/v3/coins/'+encodeURIComponent(id)+'/market_chart?vs_currency=usd&days='+days;
+    const response=await fetch(url,{cache:'no-store',headers:{accept:'application/json'},signal:controller.signal});
+    if(!response.ok)throw new Error('CoinGecko history HTTP '+response.status);
+    data=await response.json();
+   }else{
+    const url=new URL(chartFiles[id],document.baseURI);url.searchParams.set('v','5');
+    const response=await fetch(url.href,{cache:'no-store',signal:controller.signal});
+    if(!response.ok)throw new Error('history HTTP '+response.status);
+    data=await response.json();
+   }
+   const raw=isCrypto?(Array.isArray(data.prices)?data.prices:[]):(Array.isArray(data.data)?data.data:[]);
+   return raw.map(p=>({time:isCrypto?Number(p[0]):new Date(p.t).getTime(),value:isCrypto?Number(p[1]):Number(p.close)})).filter(p=>Number.isFinite(p.time)&&Number.isFinite(p.value)&&p.value>0);
+  })();
   const points=await Promise.race([task,timeout]);
   if(request!==chartRequest)return;
   if(points.length<2)throw new Error('history contains fewer than two valid points');
@@ -99,7 +109,7 @@ function drawMarketChart(){
  $('chartChange').textContent=(change>0?'+':'')+new Intl.NumberFormat(locale,{minimumFractionDigits:2,maximumFractionDigits:2}).format(change)+(language==='fa'?'٪':'%');
  $('chartChange').className=change>=0?'up':'down';
  $('chartAssetName').textContent=({bitcoin:'Bitcoin',ethereum:'Ethereum',tether:'Tether',solana:'Solana',usd:language==='fa'?'دلار آزاد':'USD (free market)',gold18:language==='fa'?'طلای ۱۸ عیار':'18K Gold'})[id]||id;
-}$('chartAsset').addEventListener('change',loadMarketChart);$('chartRanges').addEventListener('click',e=>{const b=e.target.closest('[data-range]');if(!b)return;chartRange=b.dataset.range;document.querySelectorAll('.range').forEach(x=>x.classList.toggle('active',x===b));drawMarketChart()});window.addEventListener('resize',()=>drawMarketChart());function normalizeIran(payload){const rows=Array.isArray(payload)?payload:(payload.data||payload.rates||[]);const bySymbol={};for(const row of rows){if(row&&row.symbol)bySymbol[row.symbol]=row}const out={};for(const [id,symbol] of Object.entries(iranSymbols)){const row=bySymbol[symbol];if(!row)continue;let price=Number(row.price);if(!Number.isFinite(price))continue;const currency=String(row.currency||'IRT').trim().toUpperCase();if(['IRR','RIAL','RIALS','ریال'].includes(currency))price/=10;else if(!['IRT','TOMAN','TOMANS','تومان'].includes(currency))continue;const rawChange=row.change_pct??row.changePercent24h??row.change_percent_24h??row.change24h;out[id]={price,change:rawChange===null||rawChange===undefined?NaN:Number(rawChange),updated:row.timestamp_tehran||row.timestamp||row.updated_at||row.updatedAt||row.updated||null,symbol,source:row.source||'Iran Market Data',currency:'IRT',stale:row.stale===true}}return {out,rootUpdated:payload.meta?.published_at||payload.updated_at||payload.updatedAt||payload.generated_at||null}}
+}$('chartAsset').addEventListener('change',loadMarketChart);$('chartRanges').addEventListener('click',e=>{const b=e.target.closest('[data-range]');if(!b)return;chartRange=b.dataset.range;document.querySelectorAll('.range').forEach(x=>x.classList.toggle('active',x===b));loadMarketChart()});window.addEventListener('resize',()=>drawMarketChart());function normalizeIran(payload){const rows=Array.isArray(payload)?payload:(payload.data||payload.rates||[]);const bySymbol={};for(const row of rows){if(row&&row.symbol)bySymbol[row.symbol]=row}const out={};for(const [id,symbol] of Object.entries(iranSymbols)){const row=bySymbol[symbol];if(!row)continue;let price=Number(row.price);if(!Number.isFinite(price))continue;const currency=String(row.currency||'IRT').trim().toUpperCase();if(['IRR','RIAL','RIALS','ریال'].includes(currency))price/=10;else if(!['IRT','TOMAN','TOMANS','تومان'].includes(currency))continue;const rawChange=row.change_pct??row.changePercent24h??row.change_percent_24h??row.change24h;out[id]={price,change:rawChange===null||rawChange===undefined?NaN:Number(rawChange),updated:row.timestamp_tehran||row.timestamp||row.updated_at||row.updatedAt||row.updated||null,symbol,source:row.source||'Iran Market Data',currency:'IRT',stale:row.stale===true}}return {out,rootUpdated:payload.meta?.published_at||payload.updated_at||payload.updatedAt||payload.generated_at||null}}
 async function refresh(){if(refreshing)return;refreshing=true;apiStale=false;const b=$('refresh');b.disabled=true;b.classList.add('is-loading');setStatus('wait',t('refreshing'));let cryptoOK=false,iranOK=false;try{const results=await Promise.allSettled([getMarkets(),getIranMarkets()]);if(results[0].status==='fulfilled'){const data=results[0].value,next={};for(const id of cryptoIds){const d=data[id];if(d&&Number.isFinite(d.usd))next[id]={usd:d.usd,change:Number(d.usd_24h_change)||0,updated:d.last_updated_at||null}}if(Object.keys(next).length){live=next;cryptoOK=true}}if(results[1].status==='fulfilled'){const parsed=normalizeIran(results[1].value);if(Object.keys(parsed.out).length){iranLive=parsed.out;iranUpdated=parsed.rootUpdated||Object.values(parsed.out).map(x=>x.updated).filter(Boolean).sort().slice(-1)[0]||null;iranOK=true}}lastFetch=new Date();setStatus(cryptoOK||iranOK?'ok':'bad',apiStale?'داده ذخیره‌شده':cryptoOK&&iranOK?t('both'):cryptoOK?t('crypto_connected'):t('iran_connected'));renderHighlights();renderRows();if(!chartPoints.length)loadMarketChart();else drawMarketChart();if(!cryptoOK&&!iranOK)throw new Error('No provider returned usable data')}catch(e){setStatus('bad',t('failed'));toast(t('data_error'))}finally{b.disabled=false;b.classList.remove('is-loading');refreshing=false}}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;category=b.dataset.cat;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));renderRows()});$('search').addEventListener('input',renderRows);$('refresh').addEventListener('click',refresh);function updateDate(){try{$('date').textContent=new Intl.DateTimeFormat(language==='fa'?'fa-IR-u-ca-persian':'en-GB',{dateStyle:'medium'}).format(new Date())}catch(e){$('date').textContent=language==='fa'?'امروز':'Today'}}updateDate();saveFav();applyLanguage();renderRows();renderHighlights();loadMarketChart();refresh();setInterval(()=>{if(document.visibilityState==='visible')refresh()},60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&lastFetch&&Date.now()-lastFetch.getTime()>60000)refresh()});
 if('serviceWorker'in navigator&&location.protocol!=='file:'){window.addEventListener('load',()=>{const hadController=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadController&&!window.__nabzSwReloaded){window.__nabzSwReloaded=true;location.reload()}});navigator.serviceWorker.register('./sw.js').then(reg=>reg.update()).catch(()=>{})})}
