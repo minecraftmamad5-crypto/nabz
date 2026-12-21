@@ -6,6 +6,7 @@ const base='https://raw.githubusercontent.com/iran-market/iran-market.github.io/
 const requests={
  'data/markets.json':'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,tether,solana&vs_currencies=usd&include_24hr_change=true&include_last_updated_at=true',
  'data/iran-markets.json':base+'popular.json',
+ 'data/tgju-currencies.json':'https://call1.tgju.org/ajax.json?rev='+Date.now(),
  'data/history/USD_IRR_FREE.json':base+'history/USD_IRR_FREE.json',
  'data/history/GOLD_18K_IRR.json':base+'history/GOLD_18K_IRR.json'
 };
