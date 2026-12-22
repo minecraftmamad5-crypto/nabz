@@ -74,14 +74,14 @@ function assetIcon(a){
  case 'ae':z=rect(0,0,7,20,'#ff0000')+rect(7,0,23,6.67,'#00732f')+rect(7,6.67,23,6.66,'#fff')+rect(7,13.33,23,6.67,'#000');break;
  case 'gb':z=rect(0,0,30,20,'#012169')+path('M0 0L4 0L30 16L30 20L26 20L0 4Z','#fff')+path('M30 0L26 0L0 16L0 20L4 20L30 4Z','#fff')+path('M0 0L2 0L30 17L30 20L27 20Z','#c8102e')+path('M30 0L28 0L0 17L0 20L3 20Z','#c8102e')+rect(12,0,6,20,'#fff')+rect(0,7,30,6,'#fff')+rect(13.5,0,3,20,'#c8102e')+rect(0,8.5,30,3,'#c8102e');break;
  case 'tr':z=rect(0,0,30,20,'#e30a17')+circle(12,10,5.8,'#fff')+circle(14,9,4.7,'#e30a17')+poly('20,7 21,9 23,9 21.5,10.5 22,13 20,11.7 18,13 18.5,10.5 17,9 19,9','#fff');break;
- case 'ch':z=rect(0,0,30,20,'#de2910')+poly('6,2 7,5 10,5 7.5,7 8.5,10 6,8 3.5,10 4.5,7 2,5 5,5','#ffde00');break;
+ case 'ch':z=rect(0,0,30,20,'#d52b1e')+rect(12,3,6,14,'#fff')+rect(8,7,14,6,'#fff');break;
  case 'jp':z=rect(0,0,30,20,'#fff')+circle(15,10,5.2,'#bc002d');break;
  case 'kr':z=rect(0,0,30,20,'#fff')+path('M9 10A6 6 0 0 1 21 10A3 3 0 0 1 15 10A3 3 0 0 0 9 10Z','#cd2e3a')+path('M21 10A6 6 0 0 1 9 10A3 3 0 0 1 15 10A3 3 0 0 0 21 10Z','#0047a0')+rect(4,3,5,1.2,'#111')+rect(4,5,5,1.2,'#111')+rect(21,13.8,5,1.2,'#111')+rect(21,16,5,1.2,'#111');break;
  case 'ca':z=rect(0,0,7,20,'#d80621')+rect(7,0,16,20,'#fff')+rect(23,0,7,20,'#d80621')+poly('15,3 13,7 10,6 11,10 9,11 13,12 12,16 15,14 18,16 17,12 21,11 19,10 20,6 17,7','#d80621');break;
  case 'se':z=rect(0,0,30,20,'#006aa7')+rect(9,0,3,20,'#fecc00')+rect(0,8,30,4,'#fecc00');break;
  case 'no':z=rect(0,0,30,20,'#ba0c2f')+rect(8,0,5,20,'#fff')+rect(0,7,30,6,'#fff')+rect(9,0,3,20,'#00205b')+rect(0,8.5,30,3,'#00205b');break;
  case 'dk':z=rect(0,0,30,20,'#c8102e')+rect(8,0,4,20,'#fff')+rect(0,8,30,4,'#fff');break;
- case 'chf':case 'ch':z=rect(0,0,30,20,'#d52b1e')+rect(12,4,6,12,'#fff')+rect(9,7,12,6,'#fff');break;
+ case 'chf':break;
  case 'cn':z=rect(0,0,30,20,'#de2910')+poly('6,2 7,5 10,5 7.5,7 8.5,10 6,8 3.5,10 4.5,7 2,5 5,5','#ffde00');break;
  case 'ru':stripe(['#fff','#0039a6','#d52b1e']);break;
  case 'in':stripe(['#ff9933','#fff','#138808']);z+=circle(15,10,2.5,'none')+circle(15,10,2,'#000080');break;
@@ -101,7 +101,9 @@ function assetIcon(a){
  case 'af':z=stripe(['#000','#d32011','#007a36'],true)+circle(15,10,3,'#fff');break;
  case 'hk':z=rect(0,0,30,20,'#de2910')+circle(15,10,5,'#fff')+circle(15,10,2,'#de2910');break;
  case 'gbp':break;
- default:stripe(c==='jp'?['#fff']:['#777','#fff','#555']);
+ case 'au':z=rect(0,0,30,20,'#00008b')+rect(0,0,15,10,'#012169')+rect(6,0,3,10,'#fff')+rect(0,3.5,15,3,'#fff')+rect(7,0,1,10,'#c8102e')+rect(0,4.5,15,1,'#c8102e')+circle(22,5,1,'#fff')+circle(25,13,1,'#fff')+circle(19,15,1,'#fff');break;
+ case 'nz':z=rect(0,0,30,20,'#00247d')+rect(0,0,15,10,'#012169')+rect(6,0,3,10,'#fff')+rect(0,3.5,15,3,'#fff')+rect(7,0,1,10,'#c8102e')+rect(0,4.5,15,1,'#c8102e')+circle(22,5,1.2,'#e4002b')+circle(25,13,1.2,'#e4002b')+circle(19,15,1.2,'#e4002b');break;
+ default:stripe(['#e63946','#fff','#1d4ed8']);
  }
  return '<svg class="asset-flag" viewBox="0 0 30 20" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'+z+'</svg>';
 }
